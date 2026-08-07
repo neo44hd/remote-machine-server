@@ -2,6 +2,7 @@ import axios from 'axios';
 import Logger from '../utils/logger.js';
 import config from '../utils/config.js';
 import { CloudflareConnector } from './cloudflare.js';
+import { GiphifyConnector } from './giphify.js';
 
 const logger = new Logger('ServiceConnectors');
 
@@ -341,6 +342,7 @@ export class ServiceConnectorFactory {
     github: GitHubConnector,
     obsidian: ObsidianConnector,
     cloudflare: CloudflareConnector,
+    giphify: GiphifyConnector,
   };
 
   static createConnector(serviceName) {

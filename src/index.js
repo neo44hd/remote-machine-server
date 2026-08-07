@@ -17,12 +17,12 @@ async function main() {
     logger.info(`Host: ${config.host}`);
     logger.info(`Log Level: ${config.logLevel}`);
 
-    // Create Express server
-    const app = await createServer();
+    // Create Express server (which initializes Warp internals)
+    const { app, warpClient, terminalManager } = await createServer();
     logger.info('✅ Server configured');
 
     // Start listening
-    const server = await startServer(app);
+    const server = await startServer(app, warpClient, terminalManager);
 
     // Graceful shutdown
     process.on('SIGTERM', () => {

@@ -3,12 +3,19 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import morgan from 'morgan';
+import { WebSocketServer } from 'ws';
 import { CommandRegistry } from './engine/commandRegistry.js';
 import dashboardRouter from './api/dashboard.js';
 import commandRouter from './api/command.js';
 import cloudflareRouter from './api/cloudflare.js';
+import giphifyRouter from './api/giphify.js';
+import { WarpClient } from './modules/warp-client/index.js';
+import { TerminalManager } from './modules/warp-client/terminal-manager.js';
+import { initializeWarpRoutes } from './api/warp-terminal.js';
+import { createAuthRoutes, warpAuthMiddleware } from './middleware/warp-auth.js';
 import Logger from './utils/logger.js';
 import config from './utils/config.js';
+import accessLayer from './config/access.js';
 
 const logger = new Logger('Server');
 
@@ -38,6 +45,22 @@ export async function createServer() {
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
   // ============= INITIALIZATION =============
+
+  // Initialize Warp Client
+  const warpClient = new WarpClient({
+    warpCliPath: process.env.WARP_CLI_PATH || '/usr/local/bin/warp',
+    apiKey: process.env.WARP_API_KEY,
+    maxCommandTimeout: process.env.MAX_COMMAND_TIMEOUT || 30000,
+  });
+  logger.info('Warp Client initialized');
+
+  // Initialize Terminal Manager
+  const terminalManager = new TerminalManager(warpClient, {
+    sessionTimeout: 30 * 60 * 1000, // 30 minutes
+    maxSessions: 100,
+    maxPersistedHistorySize: 10000,
+  });
+  logger.info('Terminal Manager initialized');
 
   // Initialize Command Registry
   let commandRegistry;
@@ -71,6 +94,24 @@ export async function createServer() {
     });
   });
 
+  // Access Layer endpoint
+  app.get('/access', (req, res) => {
+    const validation = accessLayer.validate();
+    res.json(accessLayer.toJSON());
+  });
+
+  // Serve access.html if it exists
+  app.get('/access.html', (req, res) => {
+    res.sendFile(new URL('../public/access.html', import.meta.url).pathname, (err) => {
+      if (err) {
+        res.status(404).json({
+          success: false,
+          error: 'Access landing page not found'
+        });
+      }
+    });
+  });
+
   // Dashboard API
   app.use('/api/dashboard', dashboardRouter);
 
@@ -79,6 +120,27 @@ export async function createServer() {
 
   // Cloudflare Infrastructure API
   app.use('/api/cloudflare', cloudflareRouter);
+
+  // Giphify Animation API
+  app.use('/api/giphify', giphifyRouter);
+
+  // Warp Terminal API
+  app.use('/warp/auth', createAuthRoutes(express));
+  app.use('/warp', warpAuthMiddleware({ allowPublicStatus: true }));
+  const warpRouter = initializeWarpRoutes(warpClient, terminalManager);
+  app.use('/warp', warpRouter);
+
+  // Serve Warp Terminal UI
+  app.get('/warp-terminal', (req, res) => {
+    res.sendFile(new URL('../public/warp-terminal.html', import.meta.url).pathname, (err) => {
+      if (err) {
+        res.status(404).json({
+          success: false,
+          error: 'Warp terminal UI not found',
+        });
+      }
+    });
+  });
 
   // API info
   app.get('/api', (req, res) => {
@@ -115,6 +177,17 @@ export async function createServer() {
           'GET /api/cloudflare/waf': 'WAF rules',
           'GET /api/cloudflare/infrastructure': 'Complete infrastructure status',
         },
+        giphify: {
+          'GET /api/giphify/templates': 'Get available GIF templates',
+          'POST /api/giphify/generate': 'Generate custom GIF',
+          'POST /api/giphify/workflow': 'Generate workflow execution GIF',
+          'POST /api/giphify/error': 'Generate error diagnosis GIF',
+          'POST /api/giphify/metrics': 'Generate performance metrics GIF',
+          'POST /api/giphify/dashboard': 'Generate dashboard status GIF',
+          'POST /api/giphify/trends': 'Generate GitHub trends visualization GIF',
+          'POST /api/giphify/command': 'Generate command execution GIF',
+          'GET /api/giphify/status': 'Giphify service status',
+        },
       },
       timestamp: new Date().toISOString(),
     });
@@ -139,13 +212,13 @@ export async function createServer() {
     });
   });
 
-  return app;
+  return { app, warpClient, terminalManager };
 }
 
 /**
  * Start the server
  */
-export async function startServer(app) {
+export async function startServer(app, warpClient, terminalManager) {
   const port = config.port;
   const host = config.host;
 
@@ -154,6 +227,120 @@ export async function startServer(app) {
       logger.info(`🧠 Brain Control Center API listening on http://${host}:${port}`);
       logger.info(`📚 Documentation available at http://${host}:${port}/api`);
       logger.info(`🎯 Dashboard status at http://${host}:${port}/api/dashboard/status`);
+      logger.info(`🔮 Warp Terminal at http://${host}:${port}/warp-terminal`);
+      
+      // Display access points
+      console.log(accessLayer.formatAccessDisplay());
+      
+      // Check for validation warnings
+      const validation = accessLayer.validate();
+      if (validation.warnings.length > 0) {
+        console.log('⚠️  Configuration Warnings:');
+        validation.warnings.forEach(warning => console.log('  ' + warning));
+        console.log('');
+      }
+      
+      // Setup WebSocket server for terminal streaming
+      const wss = new WebSocketServer({ server, path: '/warp/terminal/ws' });
+      
+      wss.on('connection', (ws, req) => {
+        const clientIp = req.socket.remoteAddress;
+        logger.info(`WebSocket client connected from ${clientIp}`);
+
+        let sessionId = null;
+
+        ws.on('message', async (message) => {
+          try {
+            const data = JSON.parse(message.toString());
+            
+            switch (data.type) {
+              case 'init':
+                // Create or use existing session
+                sessionId = data.sessionId || terminalManager.createSession();
+                ws.send(JSON.stringify({
+                  type: 'init',
+                  sessionId,
+                  message: `Connected to session ${sessionId}`,
+                }));
+                break;
+
+              case 'command':
+                if (!sessionId) {
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    error: 'No session initialized',
+                  }));
+                  break;
+                }
+
+                // Execute command and stream output
+                const command = data.command;
+                logger.info(`Executing terminal command: ${command}`);
+
+                try {
+                  await terminalManager.executeCommandInSession(
+                    sessionId,
+                    command,
+                    (output) => {
+                      // Stream data to client
+                      ws.send(JSON.stringify({
+                        type: 'data',
+                        dataType: output.type, // 'stdout' or 'stderr'
+                        data: output.data,
+                      }));
+                    },
+                    (error) => {
+                      // Handle errors
+                      ws.send(JSON.stringify({
+                        type: 'error',
+                        error: error.error,
+                      }));
+                    }
+                  );
+
+                  // Send completion message
+                  ws.send(JSON.stringify({
+                    type: 'complete',
+                    message: 'Command execution completed',
+                  }));
+                } catch (error) {
+                  ws.send(JSON.stringify({
+                    type: 'error',
+                    error: error.message,
+                  }));
+                }
+                break;
+
+              case 'ping':
+                ws.send(JSON.stringify({ type: 'pong' }));
+                break;
+
+              default:
+                ws.send(JSON.stringify({
+                  type: 'error',
+                  error: `Unknown message type: ${data.type}`,
+                }));
+            }
+          } catch (error) {
+            logger.error('WebSocket message error:', error.message);
+            ws.send(JSON.stringify({
+              type: 'error',
+              error: error.message,
+            }));
+          }
+        });
+
+        ws.on('close', () => {
+          logger.info(`WebSocket client disconnected from ${clientIp}`);
+        });
+
+        ws.on('error', (error) => {
+          logger.error('WebSocket error:', error.message);
+        });
+      });
+
+      logger.info('WebSocket server for terminal streaming initialized');
+      
       resolve(server);
     });
   });

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SynOS - Access Hub</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* Animated background elements */
+    .bg-element {
+      position: fixed;
+      border-radius: 50%;
+      opacity: 0.1;
+      pointer-events: none;
+    }
+
+    .bg-element-1 {
+      width: 300px;
+      height: 300px;
+      background: #00f0ff;
+      top: -50px;
+      left: -50px;
+      animation: float 20s infinite ease-in-out;
+    }
+
+    .bg-element-2 {
+      width: 200px;
+      height: 200px;
+      background: #ff00ff;
+      bottom: -50px;
+      right: -50px;
+      animation: float 25s infinite ease-in-out reverse;
+    }
+
+    .bg-element-3 {
+      width: 150px;
+      height: 150px;
+      background: #00ff88;
+      top: 50%;
+      right: 10%;
+      animation: float 30s infinite ease-in-out;
+    }
+
+    @keyframes float {
+      0%, 100% {
+        transform: translate(0, 0);
+      }
+      50% {
+        transform: translate(30px, 30px);
+      }
+    }
+
+    .container {
+      max-width: 1200px;
+      width: 100%;
+      padding: 40px 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 60px;
+      animation: slideDown 0.8s ease-out;
+    }
+
+    @keyframes slideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .logo {
+      font-size: 60px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #00f0ff, #ff00ff, #00ff88);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 30px rgba(0, 240, 255, 0.3);
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+    }
+
+    .tagline {
+      font-size: 18px;
+      color: #b0b0b0;
+      margin-bottom: 10px;
+      font-weight: 300;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #808080;
+      font-style: italic;
+    }
+
+    .access-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      margin-top: 50px;
+      animation: fadeIn 0.8s ease-out 0.2s both;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .access-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 2px solid rgba(0, 240, 255, 0.2);
+      border-radius: 15px;
+      padding: 40px 30px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .access-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.2), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .access-card:hover::before {
+      left: 100%;
+    }
+
+    .access-card:hover {
+      border-color: rgba(0, 240, 255, 0.6);
+      transform: translateY(-10px);
+      box-shadow: 0 20px 40px rgba(0, 240, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .access-card.tailscale {
+      border-color: rgba(0, 150, 255, 0.4);
+    }
+
+    .access-card.tailscale:hover {
+      border-color: rgba(0, 150, 255, 0.8);
+      box-shadow: 0 20px 40px rgba(0, 150, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .access-card.cloudflare {
+      border-color: rgba(255, 150, 0, 0.4);
+    }
+
+    .access-card.cloudflare:hover {
+      border-color: rgba(255, 150, 0, 0.8);
+      box-shadow: 0 20px 40px rgba(255, 150, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .access-card.local {
+      border-color: rgba(0, 255, 136, 0.4);
+    }
+
+    .access-card.local:hover {
+      border-color: rgba(0, 255, 136, 0.8);
+      box-shadow: 0 20px 40px rgba(0, 255, 136, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .emoji {
+      font-size: 48px;
+      margin-bottom: 15px;
+      display: block;
+      transition: transform 0.3s ease;
+    }
+
+    .access-card:hover .emoji {
+      transform: scale(1.2) rotate(10deg);
+    }
+
+    .access-name {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #fff;
+    }
+
+    .access-description {
+      font-size: 14px;
+      color: #b0b0b0;
+      margin-bottom: 20px;
+      line-height: 1.5;
+      min-height: 40px;
+    }
+
+    .access-url {
+      font-size: 12px;
+      color: #808080;
+      word-break: break-all;
+      margin-bottom: 20px;
+      font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .access-button {
+      display: inline-block;
+      padding: 12px 30px;
+      background: linear-gradient(135deg, #00f0ff, #00cccc);
+      color: #000;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+
+    .access-button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 20px rgba(0, 240, 255, 0.4);
+    }
+
+    .access-button:active {
+      transform: scale(0.98);
+    }
+
+    .cloudflare .access-button {
+      background: linear-gradient(135deg, #ff9500, #ff7200);
+    }
+
+    .local .access-button {
+      background: linear-gradient(135deg, #00ff88, #00cc66);
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 80px;
+      color: #606060;
+      font-size: 13px;
+      animation: fadeIn 0.8s ease-out 0.4s both;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      background: rgba(0, 255, 136, 0.2);
+      border: 1px solid rgba(0, 255, 136, 0.5);
+      border-radius: 20px;
+      font-size: 12px;
+      color: #00ff88;
+      margin-bottom: 20px;
+    }
+
+    .error-message {
+      background: rgba(255, 0, 0, 0.1);
+      border: 1px solid rgba(255, 0, 0, 0.5);
+      color: #ff6b6b;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 768px) {
+      .logo {
+        font-size: 40px;
+      }
+
+      .tagline {
+        font-size: 16px;
+      }
+
+      .access-grid {
+        gap: 20px;
+      }
+
+      .access-card {
+        padding: 30px 20px;
+      }
+
+      .emoji {
+        font-size: 40px;
+      }
+
+      .access-name {
+        font-size: 20px;
+      }
+    }
+
+    /* Loading state */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: #00f0ff;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-element bg-element-1"></div>
+  <div class="bg-element bg-element-2"></div>
+  <div class="bg-element bg-element-3"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo">SynOS</div>
+      <div class="tagline">Intelligent Operations Platform</div>
+      <div class="subtitle">Choose your access method</div>
+    </div>
+
+    <div id="error-container"></div>
+
+    <div id="content" style="display: none;">
+      <div class="access-grid" id="access-grid">
+        <!-- Cards will be inserted here by JavaScript -->
+      </div>
+    </div>
+
+    <div id="loading" style="text-align: center;">
+      <span class="loading"></span>
+      <p style="margin-top: 15px; color: #b0b0b0;">Loading access points...</p>
+    </div>
+
+    <div class="footer">
+      <p>🌐 SynOS Access Hub | Multiple secure access methods for your infrastructure</p>
+    </div>
+  </div>
+
+  <script>
+    // Fetch access points from server
+    async function loadAccessPoints() {
+      try {
+        const response = await fetch('/access');
+        
+        if (!response.ok) {
+          throw new Error(`Server responded with status ${response.status}`);
+        }
+
+        const data = await response.json();
+        renderAccessCards(data.accessPoints);
+      } catch (error) {
+        console.error('Error loading access points:', error);
+        showError('Failed to load access points. Using fallback configuration.');
+        renderFallbackCards();
+      }
+    }
+
+    function renderAccessCards(accessPoints) {
+      const grid = document.getElementById('access-grid');
+      const loading = document.getElementById('loading');
+      const content = document.getElementById('content');
+
+      grid.innerHTML = '';
+
+      accessPoints.forEach(point => {
+        const card = createAccessCard(point);
+        grid.appendChild(card);
+      });
+
+      loading.style.display = 'none';
+      content.style.display = 'block';
+    }
+
+    function createAccessCard(point) {
+      const card = document.createElement('div');
+      card.className = `access-card ${point.method}`;
+
+      card.innerHTML = `
+        <span class="emoji">${point.emoji}</span>
+        <div class="access-name">${point.name}</div>
+        <div class="access-description">${point.description}</div>
+        <div class="access-url">${point.url}</div>
+        <a href="${point.url}" class="access-button">Access</a>
+      `;
+
+      return card;
+    }
+
+    function renderFallbackCards() {
+      const fallbackPoints = [
+        {
+          method: 'tailscale',
+          name: 'Tailscale Private',
+          emoji: '🔐',
+          description: 'Private access via Tailscale mesh network',
+          url: 'https://synos.tail[domain].ts.net'
+        },
+        {
+          method: 'cloudflare',
+          name: 'Cloudflare Public',
+          emoji: '☁️',
+          description: 'Public access via Cloudflare tunnel',
+          url: 'https://synos.tudominio.com'
+        },
+        {
+          method: 'local',
+          name: 'Local Development',
+          emoji: '🏠',
+          description: 'Local development access',
+          url: 'http://synos.local:3333'
+        }
+      ];
+
+      renderAccessCards(fallbackPoints);
+    }
+
+    function showError(message) {
+      const errorContainer = document.getElementById('error-container');
+      const errorDiv = document.createElement('div');
+      errorDiv.className = 'error-message';
+      errorDiv.textContent = message;
+      errorContainer.appendChild(errorDiv);
+    }
+
+    // Load access points when page loads
+    document.addEventListener('DOMContentLoaded', loadAccessPoints);
+  </script>
+</body>
+</html>
