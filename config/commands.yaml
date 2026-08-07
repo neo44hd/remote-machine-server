@@ -364,6 +364,189 @@ commands:
       - log_to_obsidian
     timeout: 120000
 
+  # ============ CLOUDFLARE COMMANDS ============
+  cloudflare_list_dns:
+    id: cloudflare_list_dns
+    label: "List DNS Records"
+    description: "View all DNS records in your Cloudflare zone"
+    category: infrastructure
+    service: cloudflare
+    icon: ☁️
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/dns_records"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    validators:
+      - cloudflare_configured
+    timeout: 10000
+
+  cloudflare_create_cname:
+    id: cloudflare_create_cname
+    label: "Create CNAME Record"
+    description: "Create a new CNAME DNS record"
+    category: infrastructure
+    service: cloudflare
+    icon: ✨
+    executor: http
+    httpConfig:
+      method: POST
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/dns_records"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+      body:
+        type: "CNAME"
+        name: "{{subdomain}}"
+        content: "{{target}}"
+        ttl: 1
+        proxied: true
+    params:
+      - name: subdomain
+        type: text
+        label: "Subdomain"
+        required: true
+      - name: target
+        type: text
+        label: "Target (CNAME value)"
+        required: true
+    validators:
+      - cloudflare_configured
+    onSuccess:
+      - log_to_obsidian
+    timeout: 10000
+
+  cloudflare_update_dns:
+    id: cloudflare_update_dns
+    label: "Update DNS Record"
+    description: "Update an existing DNS record"
+    category: infrastructure
+    service: cloudflare
+    icon: 🔄
+    executor: http
+    httpConfig:
+      method: PUT
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/dns_records/{{record_id}}"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+      body:
+        content: "{{new_content}}"
+    params:
+      - name: record_id
+        type: text
+        label: "Record ID"
+        required: true
+      - name: new_content
+        type: text
+        label: "New Content/Value"
+        required: true
+    validators:
+      - cloudflare_configured
+    onSuccess:
+      - log_to_obsidian
+    timeout: 10000
+
+  cloudflare_delete_dns:
+    id: cloudflare_delete_dns
+    label: "Delete DNS Record"
+    description: "Delete a DNS record (DESTRUCTIVE)"
+    category: infrastructure
+    service: cloudflare
+    icon: 🗑️
+    executor: http
+    httpConfig:
+      method: DELETE
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/dns_records/{{record_id}}"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    params:
+      - name: record_id
+        type: text
+        label: "Record ID to delete"
+        required: true
+    validators:
+      - cloudflare_configured
+    onSuccess:
+      - log_to_obsidian
+    timeout: 10000
+
+  cloudflare_list_tunnels:
+    id: cloudflare_list_tunnels
+    label: "List Cloudflare Tunnels"
+    description: "View all active Cloudflare Tunnels"
+    category: infrastructure
+    service: cloudflare
+    icon: 🌉
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.cloudflare.com/client/v4/accounts/{{CF_ACCOUNT_ID}}/cfd_tunnel"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    validators:
+      - cloudflare_configured
+    timeout: 10000
+
+  cloudflare_check_ssl:
+    id: cloudflare_check_ssl
+    label: "Check SSL Certificates"
+    description: "Check SSL certificate expiration dates"
+    category: infrastructure
+    service: cloudflare
+    icon: 🔒
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/ssl/certificate_packs"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    validators:
+      - cloudflare_configured
+    timeout: 10000
+
+  cloudflare_list_workers:
+    id: cloudflare_list_workers
+    label: "List Cloudflare Workers"
+    description: "View all deployed Cloudflare Workers"
+    category: infrastructure
+    service: cloudflare
+    icon: ⚙️
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.cloudflare.com/client/v4/accounts/{{CF_ACCOUNT_ID}}/workers/scripts"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    validators:
+      - cloudflare_configured
+    timeout: 10000
+
+  cloudflare_get_analytics:
+    id: cloudflare_get_analytics
+    label: "Get Zone Analytics"
+    description: "Fetch Cloudflare zone analytics and traffic data"
+    category: infrastructure
+    service: cloudflare
+    icon: 📊
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.cloudflare.com/client/v4/zones/{{CF_ZONE_ID}}/analytics/dashboard?since={{since}}&until={{until}}"
+      headers:
+        Authorization: "Bearer {{CF_API_TOKEN}}"
+    params:
+      - name: since
+        type: text
+        label: "Start date (ISO 8601)"
+        default: "-86400"  # Last 24 hours
+      - name: until
+        type: text
+        label: "End date (ISO 8601)"
+        default: "now"
+    validators:
+      - cloudflare_configured
+    timeout: 10000
+
   # ============ GITHUB COMMANDS ============
   github_list_repos:
     id: github_list_repos

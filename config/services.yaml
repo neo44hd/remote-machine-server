@@ -179,6 +179,32 @@ services:
       - repos_count
       - open_issues
 
+  cloudflare:
+    id: cloudflare
+    name: Cloudflare
+    icon: ☁️
+    description: DNS, tunnels, workers, and infrastructure management
+    enabled: false  # Set to true if CF_API_TOKEN configured
+    endpoints:
+      api: "https://api.cloudflare.com/client/v4"
+    healthCheck:
+      interval: 60000  # Check every minute (rate limited)
+      timeout: 5000
+    commands:
+      - cloudflare_list_dns
+      - cloudflare_create_cname
+      - cloudflare_update_dns
+      - cloudflare_delete_dns
+      - cloudflare_list_tunnels
+      - cloudflare_check_ssl
+      - cloudflare_list_workers
+      - cloudflare_get_analytics
+    metrics:
+      - dns_records
+      - active_tunnels
+      - ssl_certificates
+      - workers_deployed
+
 # Global configuration
 global:
   retryPolicy:

@@ -184,6 +184,13 @@ export class CommandRegistry extends EventEmitter {
       return !!process.env.GITHUB_TOKEN;
     });
 
+    this.registerValidator('cloudflare_configured', async (context) => {
+      const hasToken = !!process.env.CF_API_TOKEN;
+      const hasZoneId = !!process.env.CF_ZONE_ID;
+      const hasAccountId = !!process.env.CF_ACCOUNT_ID;
+      return hasToken && hasZoneId && hasAccountId;
+    });
+
     this.registerValidator('model_loaded', async (context) => {
       try {
         const response = await fetch('http://localhost:1234/api/status', {
