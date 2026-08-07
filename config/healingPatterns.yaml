@@ -1,0 +1,381 @@
+# Brain Control Center - Healing Patterns Configuration
+# Common error patterns and their suggested repairs
+
+version: '1.0'
+description: 'Healing patterns for common service errors'
+
+patterns:
+  # Connection errors
+  connection_refused:
+    errorType: 'connection'
+    severity: 'high'
+    description: 'Service refused connection'
+    solutions:
+      - action: 'check_service_running'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Verify service is running: systemctl status {{service}}'
+          - 'Check service logs: journalctl -u {{service}} -n 20'
+          - 'Verify port {{port}} is accessible: lsof -i :{{port}}'
+      
+      - action: 'restart_service'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Restart service: systemctl restart {{service}}'
+          - 'Wait 2-3 seconds for startup'
+          - 'Test connection: curl http://localhost:{{port}}'
+
+  # Timeout errors
+  timeout:
+    errorType: 'timeout'
+    severity: 'medium'
+    description: 'Request timed out'
+    solutions:
+      - action: 'check_system_load'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Check CPU load: top -b -n 1 | head -10'
+          - 'Check memory: free -h'
+          - 'Check disk: df -h'
+      
+      - action: 'increase_timeout'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Increase timeout in configuration'
+          - 'Restart service with new timeout'
+          - 'Re-test operation'
+
+  # Port conflicts
+  port_in_use:
+    errorType: 'port_conflict'
+    severity: 'high'
+    description: 'Port is already in use'
+    solutions:
+      - action: 'find_process'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Find process: lsof -i :{{port}}'
+          - 'Get PID and process name'
+          - 'Decide whether to kill or use different port'
+      
+      - action: 'kill_process'
+        priority: 'medium'
+        safe: false
+        needsApproval: true
+        steps:
+          - 'Get PID from lsof output'
+          - 'Kill process: kill -9 {{pid}}'
+          - 'Start service again'
+      
+      - action: 'use_different_port'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Find available port: netstat -tuln'
+          - 'Update configuration file'
+          - 'Restart service'
+
+  # Memory errors
+  out_of_memory:
+    errorType: 'memory'
+    severity: 'critical'
+    description: 'System ran out of memory'
+    solutions:
+      - action: 'check_memory_usage'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Check memory: free -h'
+          - 'List processes: ps aux --sort=-%mem | head -10'
+          - 'Identify memory hogs'
+      
+      - action: 'clear_cache'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Sync filesystem: sync'
+          - 'Clear caches: echo 3 > /proc/sys/vm/drop_caches'
+          - 'Wait a few seconds'
+      
+      - action: 'restart_service'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Restart leaky service'
+          - 'Monitor memory usage'
+          - 'Implement memory limits if available'
+
+  # Memory limit for models
+  memory_limit_exceeded:
+    errorType: 'memory_limit'
+    severity: 'high'
+    description: 'Model or process exceeded memory limit'
+    solutions:
+      - action: 'unload_models'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'List loaded models: ollama list or lm-studio API'
+          - 'Unload unused models: ollama rm {{model}}'
+          - 'Retry operation'
+      
+      - action: 'use_smaller_model'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Choose smaller model variant'
+          - 'Update configuration'
+          - 'Retry operation'
+      
+      - action: 'increase_limits'
+        priority: 'low'
+        safe: true
+        steps:
+          - 'Update memory limits in configuration'
+          - 'Restart service'
+          - 'Monitor memory usage'
+
+  # Model errors
+  model_not_found:
+    errorType: 'model_missing'
+    severity: 'medium'
+    description: 'Model file not found'
+    solutions:
+      - action: 'list_models'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'List available models: ollama list'
+          - 'Check LM Studio model directory'
+          - 'Verify expected model is downloaded'
+      
+      - action: 'download_model'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Download model: ollama pull {{model}}'
+          - 'Wait for completion'
+          - 'Verify model is available'
+      
+      - action: 'update_config'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Update configuration with available model'
+          - 'Restart service'
+          - 'Test'
+
+  # Permission errors
+  permission_denied:
+    errorType: 'permission'
+    severity: 'high'
+    description: 'Permission denied accessing file/directory'
+    solutions:
+      - action: 'check_permissions'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Check file permissions: ls -la {{path}}'
+          - 'Check ownership: stat {{path}}'
+          - 'Identify issue'
+      
+      - action: 'fix_permissions'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Fix permissions: chmod 755 {{path}}'
+          - 'Retry operation'
+      
+      - action: 'change_ownership'
+        priority: 'medium'
+        safe: false
+        needsApproval: true
+        steps:
+          - 'Change ownership: chown {{user}}:{{group}} {{path}}'
+          - 'Fix permissions: chmod 755 {{path}}'
+          - 'Retry operation'
+
+  # File not found
+  file_not_found:
+    errorType: 'file_missing'
+    severity: 'medium'
+    description: 'Required file does not exist'
+    solutions:
+      - action: 'find_file'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Search for file: find / -name {{filename}} 2>/dev/null'
+          - 'Check current location'
+          - 'Verify expected path'
+      
+      - action: 'update_config'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Update configuration with correct path'
+          - 'Restart service'
+          - 'Test'
+      
+      - action: 'create_file'
+        priority: 'medium'
+        safe: false
+        needsApproval: true
+        steps:
+          - 'Create missing file from template'
+          - 'Set correct permissions'
+          - 'Restart service'
+
+  # DNS errors
+  dns_resolution_failed:
+    errorType: 'dns'
+    severity: 'medium'
+    description: 'DNS resolution failed'
+    solutions:
+      - action: 'check_dns'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Test DNS: nslookup {{host}}'
+          - 'Check DNS servers: cat /etc/resolv.conf'
+          - 'Test connectivity: ping {{host}}'
+      
+      - action: 'flush_cache'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Flush DNS cache: systemd-resolve --flush-caches'
+          - 'Wait a few seconds'
+          - 'Retry DNS lookup'
+      
+      - action: 'change_dns'
+        priority: 'low'
+        safe: true
+        steps:
+          - 'Update DNS servers in configuration'
+          - 'Try alternative DNS (8.8.8.8, 1.1.1.1)'
+          - 'Restart networking'
+
+  # Service down
+  service_not_running:
+    errorType: 'service_down'
+    severity: 'high'
+    description: 'Service is not running'
+    solutions:
+      - action: 'start_service'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Start service: systemctl start {{service}}'
+          - 'Check status: systemctl status {{service}}'
+          - 'Verify service is running'
+      
+      - action: 'check_logs'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'View logs: journalctl -u {{service}} -n 50'
+          - 'Look for errors in logs'
+          - 'Address root cause'
+      
+      - action: 'rebuild_service'
+        priority: 'medium'
+        safe: false
+        needsApproval: true
+        steps:
+          - 'Rebuild service from source'
+          - 'Update configuration'
+          - 'Start service'
+
+  # Network unreachable
+  network_unreachable:
+    errorType: 'network'
+    severity: 'high'
+    description: 'Network is not reachable'
+    solutions:
+      - action: 'check_connectivity'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Check network: ip addr'
+          - 'Test gateway: ping {{gateway}}'
+          - 'Check routing: ip route'
+      
+      - action: 'check_firewall'
+        priority: 'high'
+        safe: true
+        steps:
+          - 'Check firewall rules: ufw status'
+          - 'Allow port: ufw allow {{port}}'
+          - 'Restart firewall if needed'
+      
+      - action: 'check_interface'
+        priority: 'medium'
+        safe: true
+        steps:
+          - 'Check interface status: ip link'
+          - 'Bring up interface: ip link set {{interface}} up'
+          - 'Configure IP: dhclient {{interface}}'
+
+# Global settings
+settings:
+  # Default action timeout
+  actionTimeout: 30000  # 30 seconds
+  
+  # Max repair suggestions to show
+  maxSuggestions: 5
+  
+  # Auto-execute safe repairs
+  autoExecuteSafe: false
+  
+  # Log all repair attempts
+  logRepairs: true
+  
+  # Backup before repairs
+  backupBefore: true
+  
+  # Notify on repair
+  notifyOnRepair: true
+
+# Service-specific configurations
+serviceConfigs:
+  lmstudio:
+    defaultPort: 1234
+    modelDir: '~/.lmstudio/models'
+    logFile: '~/.lmstudio/logs/app.log'
+    memoryLimit: 16000  # MB
+
+  ollama:
+    defaultPort: 11434
+    modelDir: '~/.ollama/models'
+    logFile: '~/.ollama/app.log'
+    memoryLimit: 16000  # MB
+
+  qdrant:
+    defaultPort: 6333
+    dataDir: '~/.qdrant/storage'
+    logFile: '~/.qdrant/log'
+    memoryLimit: 8000  # MB
+
+  searxng:
+    defaultPort: 8080
+    configDir: '/etc/searxng'
+    logFile: '/var/log/searxng.log'
+    memoryLimit: 2000  # MB
+
+  n8n:
+    defaultPort: 5678
+    dataDir: '~/.n8n'
+    logFile: '~/.n8n/logs/n8n.log'
+    memoryLimit: 4000  # MB
+
+  obsidian:
+    vaultPath: '~/Documents/Obsidian Vault'
+    autoSync: true
+    syncInterval: 300000  # 5 minutes
+    maxNoteSize: 1000000  # 1MB

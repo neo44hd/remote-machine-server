@@ -1,0 +1,435 @@
+# Brain Control Center - Command Registry
+# Each command is an executable action that can be triggered via the dashboard
+
+commands:
+  # ============ LM STUDIO COMMANDS ============
+  lmstudio_load_model:
+    id: lmstudio_load_model
+    label: "Load Model in LM Studio"
+    description: "Load a model into LM Studio for inference"
+    category: models
+    icon: 🚀
+    service: lmstudio
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:1234/v1/models/load"
+      body:
+        model: "{{model_id}}"
+    params:
+      - name: model_id
+        type: select
+        label: "Model ID"
+        required: true
+        options: []  # Dynamically populated
+    validators:
+      - lmstudio_online
+      - memory_available
+    onSuccess:
+      - log_to_obsidian
+      - update_dashboard_state
+    onFailure:
+      - diagnose_error
+      - attempt_auto_repair
+      - document_failure
+    timeout: 30000
+    documentation: "Loads a model into LM Studio for inference"
+
+  lmstudio_unload_model:
+    id: lmstudio_unload_model
+    label: "Unload Model from LM Studio"
+    description: "Unload a model to free up memory"
+    category: models
+    service: lmstudio
+    icon: 🔌
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:1234/v1/models/unload"
+      body:
+        model: "{{model_id}}"
+    params:
+      - name: model_id
+        type: select
+        label: "Model to unload"
+        required: true
+    validators:
+      - lmstudio_online
+    onSuccess:
+      - log_to_obsidian
+      - update_dashboard_state
+    timeout: 15000
+
+  lmstudio_test_model:
+    id: lmstudio_test_model
+    label: "Test Model"
+    description: "Run a quick test inference on the loaded model"
+    category: models
+    service: lmstudio
+    icon: ✨
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:1234/v1/completions"
+      body:
+        prompt: "{{test_prompt}}"
+        max_tokens: 50
+    params:
+      - name: test_prompt
+        type: text
+        label: "Test Prompt"
+        required: true
+        default: "Hello, test"
+    validators:
+      - lmstudio_online
+      - model_loaded
+    timeout: 30000
+
+  lmstudio_get_status:
+    id: lmstudio_get_status
+    label: "Get LM Studio Status"
+    description: "Fetch current status and metrics"
+    category: status
+    service: lmstudio
+    icon: 📊
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:1234/api/status"
+    validators:
+      - lmstudio_online
+    timeout: 5000
+
+  # ============ OLLAMA COMMANDS ============
+  ollama_list_models:
+    id: ollama_list_models
+    label: "List Ollama Models"
+    description: "List all available Ollama models"
+    category: models
+    service: ollama
+    icon: 📋
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:11434/api/tags"
+    validators:
+      - ollama_online
+    timeout: 10000
+
+  ollama_pull_model:
+    id: ollama_pull_model
+    label: "Pull Model from Hub"
+    description: "Download a model from Ollama Hub"
+    category: models
+    service: ollama
+    icon: ⬇️
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:11434/api/pull"
+      body:
+        name: "{{model_name}}"
+    params:
+      - name: model_name
+        type: text
+        label: "Model name (e.g., mistral:latest)"
+        required: true
+    validators:
+      - ollama_online
+      - disk_space_available
+    onSuccess:
+      - log_to_obsidian
+      - update_dashboard_state
+    onFailure:
+      - diagnose_error
+    timeout: 300000  # Long timeout for large downloads
+
+  ollama_run_model:
+    id: ollama_run_model
+    label: "Run Ollama Model"
+    description: "Start running a model in Ollama"
+    category: models
+    service: ollama
+    icon: ▶️
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:11434/api/generate"
+      body:
+        model: "{{model_name}}"
+        prompt: "{{prompt}}"
+    params:
+      - name: model_name
+        type: select
+        label: "Model to run"
+        required: true
+      - name: prompt
+        type: text
+        label: "Prompt"
+        required: true
+    timeout: 60000
+
+  # ============ SEARXNG COMMANDS ============
+  searxng_search:
+    id: searxng_search
+    label: "Search with SearXNG"
+    description: "Perform a search query"
+    category: search
+    service: searxng
+    icon: 🔎
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:8888/search"
+      params:
+        q: "{{query}}"
+        format: "json"
+    params:
+      - name: query
+        type: text
+        label: "Search Query"
+        required: true
+    validators:
+      - searxng_online
+    timeout: 30000
+
+  searxng_configure:
+    id: searxng_configure
+    label: "Configure Search Engines"
+    description: "Manage SearXNG engine settings"
+    category: config
+    service: searxng
+    icon: ⚙️
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:8888/preferences"
+    timeout: 10000
+
+  # ============ QDRANT COMMANDS ============
+  qdrant_list_collections:
+    id: qdrant_list_collections
+    label: "List Qdrant Collections"
+    description: "View all vector collections"
+    category: vectors
+    service: qdrant
+    icon: 📚
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:6333/collections"
+    validators:
+      - qdrant_online
+    timeout: 10000
+
+  qdrant_search:
+    id: qdrant_search
+    label: "Search Vectors"
+    description: "Search for similar vectors in a collection"
+    category: vectors
+    service: qdrant
+    icon: 🔍
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:6333/collections/{{collection_name}}/points/search"
+      body:
+        vector: "{{query_vector}}"
+        limit: 10
+    params:
+      - name: collection_name
+        type: select
+        label: "Collection"
+        required: true
+      - name: query_vector
+        type: text
+        label: "Query Vector (JSON array)"
+        required: true
+    timeout: 15000
+
+  # ============ N8N COMMANDS ============
+  n8n_list_workflows:
+    id: n8n_list_workflows
+    label: "List n8n Workflows"
+    description: "View all available workflows"
+    category: workflows
+    service: n8n
+    icon: 🔄
+    executor: http
+    httpConfig:
+      method: GET
+      url: "http://localhost:5678/api/v1/workflows"
+    validators:
+      - n8n_online
+    timeout: 10000
+
+  n8n_execute_workflow:
+    id: n8n_execute_workflow
+    label: "Execute n8n Workflow"
+    description: "Run a specific workflow"
+    category: workflows
+    service: n8n
+    icon: ▶️
+    executor: http
+    httpConfig:
+      method: POST
+      url: "http://localhost:5678/api/v1/workflows/{{workflow_id}}/execute"
+    params:
+      - name: workflow_id
+        type: select
+        label: "Workflow"
+        required: true
+    validators:
+      - n8n_online
+    timeout: 60000
+
+  # ============ OBSIDIAN COMMANDS ============
+  obsidian_create_note:
+    id: obsidian_create_note
+    label: "Create Obsidian Note"
+    description: "Create a new note in your vault"
+    category: knowledge
+    service: obsidian
+    icon: 📝
+    executor: file
+    fileConfig:
+      action: create
+      basePath: "~/ObsidianVault"
+      filename: "{{note_name}}.md"
+      template: "obsidian_note_template"
+      variables:
+        title: "{{note_name}}"
+        timestamp: "{{current_time}}"
+        content: "{{note_content}}"
+    params:
+      - name: note_name
+        type: text
+        label: "Note Name"
+        required: true
+      - name: note_content
+        type: textarea
+        label: "Content"
+        required: true
+    timeout: 10000
+
+  obsidian_search:
+    id: obsidian_search
+    label: "Search Obsidian Vault"
+    description: "Full-text search your notes"
+    category: knowledge
+    service: obsidian
+    icon: 🔎
+    executor: file
+    fileConfig:
+      action: search
+      basePath: "~/ObsidianVault"
+      query: "{{search_query}}"
+    params:
+      - name: search_query
+        type: text
+        label: "Search term"
+        required: true
+    timeout: 30000
+
+  # ============ SYSTEM COMMANDS ============
+  system_health_check:
+    id: system_health_check
+    label: "System Health Check"
+    description: "Check health of all services"
+    category: system
+    icon: 🏥
+    executor: composite
+    steps:
+      - lmstudio_get_status
+      - ollama_list_models
+      - qdrant_list_collections
+      - n8n_list_workflows
+    onSuccess:
+      - log_to_obsidian
+    timeout: 60000
+
+  system_morning_setup:
+    id: system_morning_setup
+    label: "Morning Setup Workflow"
+    description: "Start all services for a new session"
+    category: workflows
+    icon: 🌅
+    executor: composite
+    steps:
+      - ollama_list_models
+      - lmstudio_get_status
+      - searxng_configure
+      - n8n_list_workflows
+    onSuccess:
+      - log_to_obsidian
+    timeout: 120000
+
+  # ============ GITHUB COMMANDS ============
+  github_list_repos:
+    id: github_list_repos
+    label: "List GitHub Repos"
+    description: "View your GitHub repositories"
+    category: version_control
+    service: github
+    icon: 🎯
+    executor: http
+    httpConfig:
+      method: GET
+      url: "https://api.github.com/user/repos"
+      headers:
+        Authorization: "Bearer {{GITHUB_TOKEN}}"
+    validators:
+      - github_token_configured
+    timeout: 15000
+
+# Healing patterns - auto-repair suggestions
+healingPatterns:
+  connection_refused:
+    errorPattern: "ECONNREFUSED"
+    diagnosis: "Service is not running or port is incorrect"
+    suggestions:
+      - action: "restart_service"
+        description: "Restart the service"
+      - action: "check_port_config"
+        description: "Verify port configuration"
+
+  timeout_error:
+    errorPattern: "ETIMEDOUT"
+    diagnosis: "Service is slow or unresponsive"
+    suggestions:
+      - action: "check_service_logs"
+        description: "Check service logs for issues"
+      - action: "increase_timeout"
+        description: "Increase timeout value"
+
+  memory_error:
+    errorPattern: "ENOMEM|OutOfMemory"
+    diagnosis: "System running out of memory"
+    suggestions:
+      - action: "free_memory"
+        description: "Clear caches and free memory"
+      - action: "unload_models"
+        description: "Unload unused models"
+
+# Templates for Obsidian auto-documentation
+obsidian:
+  templates:
+    command_execution:
+      path: "Operations/{{date}}/{{command_id}}.md"
+      frontmatter:
+        commandId: "{{command_id}}"
+        commandLabel: "{{label}}"
+        timestamp: "{{iso_timestamp}}"
+        status: "{{status}}"
+        duration: "{{duration_ms}}"
+      body: |
+        # {{label}}
+        
+        **Status**: {{status}}
+        **Duration**: {{duration_ms}}ms
+        
+        ## Result
+        {{result}}
+        
+        ## Error (if any)
+        {{error}}

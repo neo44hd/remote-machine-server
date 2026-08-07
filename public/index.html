@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧠 Brain Control Center</title>
+    <link rel="stylesheet" href="/dashboard.css">
+</head>
+<body>
+    <div class="bcc-container">
+        <!-- Header -->
+        <header class="bcc-header">
+            <div class="header-left">
+                <h1 class="bcc-title">
+                    <span class="brain-icon">🧠</span>
+                    Brain Control Center
+                </h1>
+                <p class="bcc-subtitle">Intelligent Stack Operations Dashboard</p>
+            </div>
+            <div class="header-right">
+                <div class="system-status">
+                    <div class="status-indicator" id="systemStatus"></div>
+                    <span id="statusText">Initializing...</span>
+                </div>
+                <button class="cmd-palette-btn" id="cmdPaletteBtn">⌘ Command Palette</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="bcc-main">
+            <!-- Alerts Section -->
+            <section id="alertsSection" class="alerts-section" style="display: none;">
+                <div id="alertsContainer" class="alerts-container"></div>
+            </section>
+
+            <!-- Services Grid -->
+            <section class="services-section">
+                <h2>Services</h2>
+                <div id="servicesGrid" class="services-grid"></div>
+            </section>
+
+            <!-- Quick Actions -->
+            <section class="actions-section">
+                <h2>Quick Actions</h2>
+                <div id="actionsContainer" class="actions-container"></div>
+            </section>
+
+            <!-- Recent Activity -->
+            <section class="activity-section">
+                <h2>Recent Activity</h2>
+                <div id="activityLog" class="activity-log"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Command Palette Modal -->
+    <div id="commandPaletteModal" class="modal hidden">
+        <div class="modal-content command-palette">
+            <div class="modal-header">
+                <input type="text" id="commandInput" class="command-input" placeholder="Search commands... (type to filter)">
+                <button class="modal-close" id="modalClose">×</button>
+            </div>
+            <div id="commandList" class="command-list"></div>
+            <div class="modal-footer">
+                <p class="command-hint">↑↓ Navigate • Enter to execute • Esc to close</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Command Execution Modal -->
+    <div id="executionModal" class="modal hidden">
+        <div class="modal-content execution-modal">
+            <div class="modal-header">
+                <h3 id="executionTitle">Execute Command</h3>
+                <button class="modal-close" id="executionModalClose">×</button>
+            </div>
+            <div id="executionContent" class="execution-content"></div>
+            <div class="modal-footer">
+                <button id="executeCancelBtn" class="btn btn-secondary">Cancel</button>
+                <button id="executeSubmitBtn" class="btn btn-primary">Execute</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error/Status Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/dashboard.js" type="module"></script>
+    <script src="/commandExecutor.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+# Brain Control Center - Obsidian Configuration
+# Configure Obsidian vault integration and note templates
+
+version: '1.0'
+description: 'Obsidian synchronization configuration'
+
+# Vault settings
+vault:
+  # Path to Obsidian vault
+  path: '~/Documents/Obsidian Vault'
+  
+  # Root folder within vault for Brain Control Center notes
+  rootFolder: 'Brain Control Center'
+  
+  # Enable/disable Obsidian sync
+  enabled: true
+  
+  # Auto-create folders if they don't exist
+  autoCreateFolders: true
+  
+  # Create index note
+  createIndex: true
+
+# Folder structure
+folders:
+  # Daily execution notes
+  daily:
+    path: 'Daily Summaries'
+    description: 'Daily summaries of executions'
+  
+  # Learning and pattern analysis
+  learning:
+    path: 'Learning'
+    description: 'Learning patterns and insights'
+  
+  # Error diagnoses
+  diagnoses:
+    path: 'Diagnoses'
+    description: 'Error diagnoses and root cause analysis'
+  
+  # Performance reports
+  performance:
+    path: 'Performance'
+    description: 'Performance analysis and optimization'
+  
+  # Service status reports
+  services:
+    path: 'Services'
+    description: 'Service status and health reports'
+  
+  # Repair and healing
+  repairs:
+    path: 'Repairs'
+    description: 'Repair suggestions and actions'
+  
+  # Archives
+  archive:
+    path: 'Archive'
+    description: 'Archived notes (older than 30 days)'
+
+# Note naming conventions
+naming:
+  # Date format for notes
+  dateFormat: 'YYYY-MM-DD'
+  
+  # Time format for timestamps
+  timeFormat: 'HH:mm:ss'
+  
+  # Execution notes
+  execution: '{{timestamp}}_{{commandId}}.md'
+  
+  # Daily summaries
+  dailySummary: '{{date}}_Daily_Summary.md'
+  
+  # Error diagnoses
+  diagnosis: 'Diagnosis_{{timestamp}}.md'
+  
+  # Learning reports
+  learning: 'Learning_Summary_{{date}}.md'
+  
+  # Performance reports
+  performance: 'Performance_{{date}}.md'
+  
+  # Service reports
+  service: '{{service}}_{{date}}.md'
+  
+  # Repair suggestions
+  repair: 'Repair_{{timestamp}}_{{errorType}}.md'
+  
+  # Weekly reports
+  weekly: 'Weekly_Report_{{weekStart}}_to_{{weekEnd}}.md'
+
+# Sync settings
+sync:
+  # Sync execution notes
+  syncExecutions: true
+  
+  # Sync daily summaries
+  syncSummaries: true
+  
+  # Sync learning data
+  syncLearning: true
+  
+  # Sync diagnoses
+  syncDiagnoses: true
+  
+  # Sync performance reports
+  syncPerformance: false
+  
+  # How often to check for sync (milliseconds)
+  checkInterval: 300000  # 5 minutes
+  
+  # Max notes to keep per folder
+  maxNotesPerFolder: 365  # ~1 year of daily notes
+  
+  # Auto-archive old notes
+  autoArchive: true
+  
+  # Archive notes older than (days)
+  archiveAfterDays: 30
+
+# Execution note template
+templates:
+  execution:
+    name: 'Execution Report'
+    template: 'execution'
+    includeOutput: true
+    includeMetadata: true
+    maxOutputSize: 10000  # chars
+  
+  success:
+    name: 'Successful Execution'
+    template: 'success'
+    includeOutput: true
+    includeMetadata: false
+  
+  error:
+    name: 'Failed Execution'
+    template: 'error'
+    includeOutput: true
+    includeError: true
+    includeMetadata: true
+  
+  diagnosis:
+    name: 'Error Diagnosis'
+    template: 'diagnosis'
+    includeStack: true
+    includeSuggestions: true
+  
+  repair:
+    name: 'Repair Suggestions'
+    template: 'repair'
+    includeSafetyNotes: true
+    includeApprovalRequirements: true
+  
+  performance:
+    name: 'Performance Analysis'
+    template: 'performance'
+    includeMetrics: true
+    includeTrends: true
+  
+  service:
+    name: 'Service Status'
+    template: 'service'
+    includeMetrics: true
+    includeErrors: true
+  
+  learning:
+    name: 'Learning Insights'
+    template: 'learning'
+    includeMetrics: true
+    includeRecommendations: true
+  
+  dailySummary:
+    name: 'Daily Summary'
+    template: 'dailySummary'
+    includeByService: true
+    includeTopCommands: true
+    includeErrors: true
+  
+  weeklyReport:
+    name: 'Weekly Report'
+    template: 'weeklyReport'
+    includeTrends: true
+    includeInsights: true
+
+# Content settings
+content:
+  # Include emoji in notes
+  useEmoji: true
+  
+  # Include timestamps
+  includeTimestamps: true
+  
+  # Include frontmatter (YAML metadata)
+  includeFrontmatter: true
+  
+  # Include command in error notes
+  includeCommand: true
+  
+  # Create backlinks
+  createBacklinks: true
+  
+  # Link to related notes
+  linkRelated: true
+
+# Frontmatter settings
+frontmatter:
+  enabled: true
+  fields:
+    - name: 'type'
+      description: 'Note type (execution, diagnosis, learning, etc.)'
+    
+    - name: 'status'
+      description: 'Status (success, error, pending, etc.)'
+    
+    - name: 'service'
+      description: 'Service involved'
+    
+    - name: 'command'
+      description: 'Command executed'
+    
+    - name: 'commandId'
+      description: 'Unique command ID'
+    
+    - name: 'errorType'
+      description: 'Type of error if applicable'
+    
+    - name: 'severity'
+      description: 'Severity level'
+    
+    - name: 'tags'
+      description: 'Tags for categorization'
+    
+    - name: 'relatedNotes'
+      description: 'References to related notes'
+
+# Tagging system
+tags:
+  # Status tags
+  status:
+    - success
+    - error
+    - warning
+    - pending
+  
+  # Service tags
+  services:
+    - lmstudio
+    - ollama
+    - qdrant
+    - searxng
+    - n8n
+    - obsidian
+  
+  # Error type tags
+  errorTypes:
+    - connection
+    - timeout
+    - permission
+    - memory
+    - network
+    - dns
+    - port_conflict
+  
+  # Action tags
+  actions:
+    - diagnosed
+    - repaired
+    - learned
+    - optimized
+
+# Linking configuration
+linking:
+  # Create date-based links
+  dateBased: true
+  
+  # Create tag-based links
+  tagBased: true
+  
+  # Create service-based links
+  serviceBased: true
+  
+  # Link to performance notes
+  linkPerformance: true
+  
+  # Link to learning notes
+  linkLearning: true
+  
+  # Create table of contents
+  createTOC: false
+
+# Archiving policy
+archiving:
+  # Enable archiving
+  enabled: true
+  
+  # Archive execution notes after X days
+  archiveExecutionAfterDays: 30
+  
+  # Archive summaries after X days
+  archiveSummariesAfterDays: 90
+  
+  # Keep learning notes
+  archiveLearningNotes: false
+  
+  # Compress archived notes
+  compressArchived: false
+  
+  # Delete archived after X days
+  deleteArchivedAfterDays: 365
+
+# Performance settings
+performance:
+  # Batch sync operations
+  batchSync: true
+  
+  # Batch size for sync
+  batchSize: 10
+  
+  # Enable caching
+  enableCache: true
+  
+  # Cache duration (milliseconds)
+  cacheDuration: 60000  # 1 minute
+  
+  # Max file size for sync (bytes)
+  maxFileSize: 1000000  # 1MB
+  
+  # Timeout for sync operations (milliseconds)
+  syncTimeout: 30000  # 30 seconds
+
+# Integration settings
+integrations:
+  # Auto-create index
+  autoIndex: true
+  
+  # Create navigation notes
+  createNav: true
+  
+  # Create statistics dashboard
+  createDashboard: false
+  
+  # Sync with external databases
+  externalSync: false
+  
+  # Enable webhooks
+  enableWebhooks: false
+
+# Notification settings
+notifications:
+  # Notify on successful sync
+  notifySuccess: false
+  
+  # Notify on sync errors
+  notifyError: true
+  
+  # Notify on archiving
+  notifyArchive: false
+  
+  # Notification methods
+  methods:
+    - type: 'console'
+    - type: 'email'
+      enabled: false
+    - type: 'webhook'
+      enabled: false
+      url: ''
+
+# Health check
+health:
+  # Check vault accessibility
+  checkVaultAccess: true
+  
+  # Check disk space
+  checkDiskSpace: true
+  
+  # Min disk space required (MB)
+  minDiskSpace: 100
+  
+  # Monitor sync health
+  monitorSync: true
+  
+  # Report health issues
+  reportIssues: true

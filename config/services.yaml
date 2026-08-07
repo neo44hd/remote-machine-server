@@ -1,0 +1,202 @@
+# Brain Control Center - Service Definitions
+# Each service is independently configurable and integrates with the dashboard
+
+services:
+  lmstudio:
+    id: lmstudio
+    name: LM Studio
+    icon: 🤖
+    description: Local LLM inference engine
+    enabled: true
+    endpoints:
+      api: "http://localhost:1234"
+      health: "/api/health"
+      models: "/api/models"
+    healthCheck:
+      interval: 30000  # ms
+      timeout: 5000
+    commands:
+      - load_model
+      - unload_model
+      - test_model
+      - get_models
+      - get_status
+    metrics:
+      - memory_used
+      - models_loaded
+      - response_time
+      - inference_count
+
+  ollama:
+    id: ollama
+    name: Ollama
+    icon: 🔗
+    description: Local LLM runtime
+    enabled: true
+    endpoints:
+      api: "http://localhost:11434"
+      health: "/api/tags"
+      models: "/api/tags"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - list_models
+      - pull_model
+      - run_model
+      - stop_model
+      - get_status
+    metrics:
+      - models_available
+      - memory_usage
+      - active_models
+
+  searxng:
+    id: searxng
+    name: SearXNG
+    icon: 🔍
+    description: Privacy-respecting metasearch engine
+    enabled: true
+    endpoints:
+      api: "http://localhost:8888"
+      health: "/"
+      search: "/search"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - search
+      - configure_engines
+      - view_cache
+      - clear_cache
+    metrics:
+      - search_count
+      - cache_size
+      - uptime
+
+  qdrant:
+    id: qdrant
+    name: Qdrant
+    icon: 🗂️
+    description: Vector database for embeddings
+    enabled: true
+    endpoints:
+      api: "http://localhost:6333"
+      health: "/health"
+      collections: "/collections"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - list_collections
+      - create_collection
+      - search_vectors
+      - delete_collection
+    metrics:
+      - total_vectors
+      - collection_count
+      - disk_usage
+
+  n8n:
+    id: n8n
+    name: n8n
+    icon: 🔄
+    description: Workflow automation platform
+    enabled: true
+    endpoints:
+      api: "http://localhost:5678"
+      health: "/api/health"
+      workflows: "/rest/workflows"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - list_workflows
+      - execute_workflow
+      - get_workflow_status
+      - create_workflow
+    metrics:
+      - active_workflows
+      - execution_count
+      - error_rate
+
+  openwebui:
+    id: openwebui
+    name: OpenWebUI
+    icon: 💻
+    description: Web chat interface
+    enabled: true
+    endpoints:
+      web: "http://localhost:8080"
+      api: "http://localhost:8080/api"
+      health: "/api/health"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - get_status
+      - list_chats
+      - restart_service
+    metrics:
+      - active_sessions
+      - messages_count
+      - models_available
+
+  obsidian:
+    id: obsidian
+    name: Obsidian
+    icon: 🧠
+    description: Knowledge vault
+    enabled: true
+    vaultPath: "~/ObsidianVault"  # Configure your vault path
+    healthCheck:
+      interval: 60000  # Check less frequently
+      timeout: 5000
+    commands:
+      - create_note
+      - search_notes
+      - update_note
+      - list_notes
+    metrics:
+      - notes_count
+      - indexed_count
+
+  github:
+    id: github
+    name: GitHub
+    icon: 🎯
+    description: Version control and API
+    enabled: false  # Set to true if API key configured
+    token: "${GITHUB_TOKEN}"  # Use environment variable
+    endpoints:
+      api: "https://api.github.com"
+    commands:
+      - list_repos
+      - create_issue
+      - list_issues
+      - push_changes
+    metrics:
+      - repos_count
+      - open_issues
+
+# Global configuration
+global:
+  retryPolicy:
+    maxRetries: 3
+    backoffMultiplier: 2
+    initialDelayMs: 1000
+  
+  timeout: 10000  # Default timeout for all requests
+  
+  logging:
+    enabled: true
+    level: "info"  # debug, info, warn, error
+    directory: "./logs"
+
+# Security
+security:
+  requireAuth: false  # Set to true for production
+  corsOrigins:
+    - "http://localhost:3333"
+    - "http://localhost:8080"
+  apiKeyHeader: "X-API-Key"
