@@ -1,0 +1,75 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.production
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.project
+.classpath
+*.sublime-project
+*.sublime-workspace
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+test-results/
+
+# Build artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Logs
+logs/
+*.log
+audit-logs/
+
+# Runtime data
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# OS
+.DS_Store
+.AppleDouble
+.LSOverride
+*.pem
+*.key
+
+# Docker
+.dockerignore
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Sensitive
+secrets/
+credentials/
+
+# Generated files
+public/dist/
+public/build/
+
+# Other
+.env.*.swp
+**/node_modules
+**/.DS_Store
