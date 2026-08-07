@@ -1,6 +1,7 @@
 import axios from 'axios';
 import Logger from '../utils/logger.js';
 import config from '../utils/config.js';
+import { CloudflareConnector } from './cloudflare.js';
 
 const logger = new Logger('ServiceConnectors');
 
@@ -339,6 +340,7 @@ export class ServiceConnectorFactory {
     openweb: OpenWebUIConnector,
     github: GitHubConnector,
     obsidian: ObsidianConnector,
+    cloudflare: CloudflareConnector,
   };
 
   static createConnector(serviceName) {

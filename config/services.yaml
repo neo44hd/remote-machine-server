@@ -205,6 +205,31 @@ services:
       - ssl_certificates
       - workers_deployed
 
+  giphify:
+    id: giphify
+    name: Giphify
+    icon: 🎬
+    description: GIF generation, animation and visual documentation
+    enabled: true  # Always enabled - local service
+    endpoints:
+      output: "./gifs"
+    healthCheck:
+      interval: 30000
+      timeout: 3000
+    commands:
+      - giphify_generate_workflow
+      - giphify_generate_error_diagnosis
+      - giphify_generate_metrics
+      - giphify_generate_dashboard_snapshot
+      - giphify_generate_trends
+      - giphify_list_templates
+      - giphify_export_gif
+      - giphify_cleanup_old_gifs
+    metrics:
+      - gifs_generated
+      - templates_available
+      - disk_usage
+
 # Global configuration
 global:
   retryPolicy:

@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import { CommandRegistry } from './engine/commandRegistry.js';
 import dashboardRouter from './api/dashboard.js';
 import commandRouter from './api/command.js';
+import cloudflareRouter from './api/cloudflare.js';
 import Logger from './utils/logger.js';
 import config from './utils/config.js';
 
@@ -76,6 +77,9 @@ export async function createServer() {
   // Command API
   app.use('/api/command', commandRouter);
 
+  // Cloudflare Infrastructure API
+  app.use('/api/cloudflare', cloudflareRouter);
+
   // API info
   app.get('/api', (req, res) => {
     res.json({
@@ -98,6 +102,18 @@ export async function createServer() {
           'GET /api/command/history': 'Get execution history',
           'POST /api/command/validate': 'Validate a command',
           'GET /api/command/stats/all': 'Get statistics',
+        },
+        cloudflare: {
+          'GET /api/cloudflare/status': 'Cloudflare connection status',
+          'GET /api/cloudflare/dns': 'List DNS records',
+          'POST /api/cloudflare/dns': 'Create DNS record',
+          'PUT /api/cloudflare/dns/:id': 'Update DNS record',
+          'DELETE /api/cloudflare/dns/:id': 'Delete DNS record',
+          'GET /api/cloudflare/tunnels': 'List Cloudflare Tunnels',
+          'GET /api/cloudflare/workers': 'List Workers',
+          'GET /api/cloudflare/ssl': 'SSL/TLS information',
+          'GET /api/cloudflare/waf': 'WAF rules',
+          'GET /api/cloudflare/infrastructure': 'Complete infrastructure status',
         },
       },
       timestamp: new Date().toISOString(),
