@@ -8,6 +8,10 @@ const logger = new Logger('LocalModels');
  */
 export class LocalModelsManager {
   constructor(options = {}) {
+    // Hub como proveedor centralizado y unicom
+    this.hubEndpoint = options.hubEndpoint || 'http://localhost:18791';
+    
+    // Proveedores locales (legacy, para casos específicos)
     this.ollamaEndpoint = options.ollamaEndpoint || 'http://localhost:11434';
     this.lmStudioEndpoint = options.lmStudioEndpoint || 'http://localhost:1234';
     this.defaultTimeout = options.timeout || 5000;
@@ -18,14 +22,25 @@ export class LocalModelsManager {
 
   /**
    * Detect available local model providers
+   * Hub is the primary unicom provider that handles everything
    */
   async detectProviders() {
     const providers = {
+      hub: { available: false, endpoint: this.hubEndpoint, type: 'unicom' },
       ollama: { available: false, endpoint: this.ollamaEndpoint },
       lmstudio: { available: false, endpoint: this.lmStudioEndpoint },
     };
 
-    // Check Ollama
+    // Check Hub (primary provider)
+    try {
+      await axios.get(`${this.hubEndpoint}/api/health`, { timeout: this.defaultTimeout });
+      providers.hub.available = true;
+      logger.info('✅ Hub (Central Unicom Provider) detected at ' + this.hubEndpoint);
+    } catch (error) {
+      logger.debug('Hub not available at ' + this.hubEndpoint);
+    }
+
+    // Check Ollama (fallback)
     try {
       await axios.get(`${this.ollamaEndpoint}/api/tags`, { timeout: this.defaultTimeout });
       providers.ollama.available = true;
@@ -34,7 +49,7 @@ export class LocalModelsManager {
       logger.debug('Ollama not available at ' + this.ollamaEndpoint);
     }
 
-    // Check LM Studio
+    // Check LM Studio (fallback)
     try {
       await axios.get(`${this.lmStudioEndpoint}/api/models`, { timeout: this.defaultTimeout });
       providers.lmstudio.available = true;
@@ -93,7 +108,34 @@ export class LocalModelsManager {
   }
 
   /**
+   * Get available models from Hub (Central Unicom Provider)
+   * Hub handles all models: local, cloud, tools, skills, prompts
+   */
+  async getHubModels() {
+    try {
+      const response = await axios.get(`${this.hubEndpoint}/api/models`, {
+        timeout: this.defaultTimeout,
+      });
+
+      // Hub returns models with health status
+      return (response.data.models || []).map((model) => ({
+        name: model.name,
+        provider: 'hub',
+        type: model.type, // 'local', 'cloud', 'task-specialized'
+        model: model.model,
+        apiBase: model.api_base,
+        healthy: model.healthy,
+        details: model.details,
+      }));
+    } catch (error) {
+      logger.warn('Failed to fetch Hub models:', error.message);
+      return [];
+    }
+  }
+
+  /**
    * Get all available local models (cached)
+   * Fetches from Hub first (primary), then fallback to Ollama/LM Studio
    */
   async getAllModels(forceRefresh = false) {
     const now = Date.now();
@@ -103,16 +145,30 @@ export class LocalModelsManager {
       return this.modelCache;
     }
 
-    const [ollamaModels, lmstudioModels] = await Promise.all([
+    const [hubModels, ollamaModels, lmstudioModels] = await Promise.all([
+      this.getHubModels(),
       this.getOllamaModels(),
       this.getLMStudioModels(),
     ]);
 
+    // Combine all models with Hub as primary provider
+    const allModels = [
+      ...hubModels,
+      ...ollamaModels,
+      ...lmstudioModels,
+    ];
+
     this.modelCache = {
+      hub: hubModels,
       ollama: ollamaModels,
       lmstudio: lmstudioModels,
-      combined: [...ollamaModels, ...lmstudioModels].sort(
-        (a, b) => new Date(b.modifiedAt || b.loadedAt) - new Date(a.modifiedAt || a.loadedAt)
+      combined: allModels.sort(
+        (a, b) => {
+          // Hub models first, then by modification date
+          if (a.provider === 'hub' && b.provider !== 'hub') return -1;
+          if (a.provider !== 'hub' && b.provider === 'hub') return 1;
+          return new Date(b.modifiedAt || b.loadedAt || 0) - new Date(a.modifiedAt || a.loadedAt || 0);
+        }
       ),
       timestamp: new Date().toISOString(),
     };
@@ -131,6 +187,7 @@ export class LocalModelsManager {
 
   /**
    * Run inference with a local model
+   * Routes to Hub for orchestration (primary), or direct providers (fallback)
    */
   async runInference(modelName, prompt, options = {}) {
     const model = await this.getModel(modelName);
@@ -139,7 +196,9 @@ export class LocalModelsManager {
       throw new Error(`Model not found: ${modelName}`);
     }
 
-    if (model.provider === 'ollama') {
+    if (model.provider === 'hub') {
+      return this._runHubInference(modelName, prompt, options);
+    } else if (model.provider === 'ollama') {
       return this._runOllamaInference(modelName, prompt, options);
     } else if (model.provider === 'lmstudio') {
       return this._runLMStudioInference(modelName, prompt, options);
@@ -150,6 +209,7 @@ export class LocalModelsManager {
 
   /**
    * Stream inference output
+   * Routes to Hub for orchestration (primary), or direct providers (fallback)
    */
   async *streamInference(modelName, prompt, options = {}) {
     const model = await this.getModel(modelName);
@@ -158,7 +218,9 @@ export class LocalModelsManager {
       throw new Error(`Model not found: ${modelName}`);
     }
 
-    if (model.provider === 'ollama') {
+    if (model.provider === 'hub') {
+      yield* this._streamHubInference(modelName, prompt, options);
+    } else if (model.provider === 'ollama') {
       yield* this._streamOllamaInference(modelName, prompt, options);
     } else if (model.provider === 'lmstudio') {
       yield* this._streamLMStudioInference(modelName, prompt, options);
@@ -422,6 +484,87 @@ export class LocalModelsManager {
       }
     } catch (error) {
       logger.error('LM Studio streaming error:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Run Hub inference (Central Unicom Provider)
+   * Hub orchestrates all models, tools, skills, and prompts
+   * @private
+   */
+  async _runHubInference(modelName, prompt, options) {
+    try {
+      const response = await axios.post(
+        `${this.hubEndpoint}/api/ai/chat`,
+        {
+          model: modelName,
+          messages: [{ role: 'user', content: prompt }],
+          temperature: options.temperature || 0.7,
+          maxTokens: options.maxTokens || 2048,
+        },
+        { timeout: this.defaultTimeout * 10 }
+      );
+
+      return {
+        model: modelName,
+        provider: 'hub',
+        response: response.data.choices?.[0]?.message?.content || response.data,
+        metadata: {
+          tokens: response.data.usage?.total_tokens,
+          promptTokens: response.data.usage?.prompt_tokens,
+          completionTokens: response.data.usage?.completion_tokens,
+        },
+      };
+    } catch (error) {
+      logger.error('Hub inference error:', error.message);
+      throw error;
+    }
+  }
+
+  /**
+   * Stream Hub inference (Central Unicom Provider)
+   * @private
+   */
+  async *_streamHubInference(modelName, prompt, options) {
+    try {
+      // Hub supports streaming through Server-Sent Events (SSE)
+      const response = await axios.post(
+        `${this.hubEndpoint}/api/ai/chat`,
+        {
+          model: modelName,
+          messages: [{ role: 'user', content: prompt }],
+          stream: true,
+          temperature: options.temperature || 0.7,
+          maxTokens: options.maxTokens || 2048,
+        },
+        {
+          timeout: this.defaultTimeout * 10,
+          responseType: 'stream',
+        }
+      );
+
+      for await (const chunk of response.data) {
+        try {
+          const text = chunk.toString();
+          if (text.startsWith('data: ')) {
+            const jsonStr = text.replace('data: ', '').trim();
+            if (jsonStr && jsonStr !== '[DONE]') {
+              const data = JSON.parse(jsonStr);
+              if (data.choices?.[0]?.delta?.content) {
+                yield {
+                  token: data.choices[0].delta.content,
+                  done: data.choices[0].finish_reason === 'stop',
+                };
+              }
+            }
+          }
+        } catch (e) {
+          // Skip invalid lines
+        }
+      }
+    } catch (error) {
+      logger.error('Hub streaming error:', error.message);
       throw error;
     }
   }
