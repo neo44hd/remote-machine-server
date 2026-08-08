@@ -9,6 +9,7 @@ import dashboardRouter from './api/dashboard.js';
 import commandRouter from './api/command.js';
 import cloudflareRouter from './api/cloudflare.js';
 import giphifyRouter from './api/giphify.js';
+import { initializeLocalModels } from './api/local-models.js';
 import { WarpClient } from './modules/warp-client/index.js';
 import { TerminalManager } from './modules/warp-client/terminal-manager.js';
 import { initializeWarpRoutes } from './api/warp-terminal.js';
@@ -123,6 +124,14 @@ export async function createServer() {
 
   // Giphify Animation API
   app.use('/api/giphify', giphifyRouter);
+
+  // Local Models API (Hub as central provider)
+  const localModelsManager = initializeLocalModels({
+    hubEndpoint: process.env.HUB_ENDPOINT || 'http://localhost:18791',
+  });
+  const localModelsRouter = (await import('./api/local-models.js')).default;
+  app.use('/local-models', warpAuthMiddleware());
+  app.use('/local-models', localModelsRouter);
 
   // Warp Terminal API
   app.use('/warp/auth', createAuthRoutes(express));
