@@ -207,6 +207,32 @@ services:
       - ssl_certificates
       - workers_deployed
 
+  warp-terminal:
+    id: warp-terminal
+    name: Warp Terminal
+    icon: ⚡
+    description: Remote terminal executor — command execution, streaming, session management, auth-protected
+    enabled: true
+    authToken: "WARP_AUTH_TOKEN"
+    endpoints:
+      web: "http://localhost:3333/warp-terminal"
+      api: "http://localhost:3333/warp"
+      ws: "ws://localhost:3333/warp/terminal/ws"
+      health: "/warp/status"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - warp_status
+      - warp_execute
+      - warp_agents_list
+      - warp_create_session
+      - warp_history
+    metrics:
+      - active_sessions
+      - commands_executed
+      - agents_running
+
   giphify:
     id: giphify
     name: Giphify
