@@ -13,7 +13,7 @@ class ConfigManager {
   constructor() {
     this.env = process.env.NODE_ENV || 'development';
     this.port = parseInt(process.env.PORT || '3333', 10);
-    this.host = process.env.HOST || 'localhost';
+    this.host = process.env.HOST || '0.0.0.0';
     this.logLevel = process.env.LOG_LEVEL || 'INFO';
     
     // Services configuration
@@ -28,13 +28,15 @@ class ConfigManager {
       // Load services config
       const servicesPath = path.join(__dirname, '../../config/services.yaml');
       if (fs.existsSync(servicesPath)) {
-        this.services = yaml.load(fs.readFileSync(servicesPath, 'utf8')) || {};
+        const raw = yaml.load(fs.readFileSync(servicesPath, 'utf8')) || {};
+        this.services = raw.services || raw;
       }
 
       // Load commands config
       const commandsPath = path.join(__dirname, '../../config/commands.yaml');
       if (fs.existsSync(commandsPath)) {
-        this.commands = yaml.load(fs.readFileSync(commandsPath, 'utf8')) || {};
+        const raw = yaml.load(fs.readFileSync(commandsPath, 'utf8')) || {};
+        this.commands = raw.commands || raw;
       }
     } catch (err) {
       console.warn('Warning: Could not load YAML configs:', err.message);

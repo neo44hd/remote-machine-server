@@ -1,14 +1,19 @@
 import { v4 as uuidv4 } from 'uuid';
 import fs from 'fs/promises';
 import path from 'path';
+import os from 'os';
 import { recordObsidianSync } from '../db/history.js';
 
 /**
  * Obsidian synchronization - creates and updates notes automatically
  */
+function defaultVaultPath() {
+  return path.join(os.homedir(), 'Documents', 'Obsidian Vault');
+}
+
 export class ObsidianSync {
   constructor(config = {}) {
-    this.vaultPath = config.vaultPath || path.expandUser('~/Documents/Obsidian Vault');
+    this.vaultPath = config.vaultPath || defaultVaultPath();
     this.notesPath = config.notesPath || 'Brain Control Center';
     this.enabled = config.enabled !== false;
     this.autoCreateFolders = config.autoCreateFolders !== false;
