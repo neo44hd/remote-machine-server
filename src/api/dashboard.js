@@ -81,7 +81,14 @@ router.get('/widgets', async (req, res) => {
 
     for (const [serviceName, connector] of Object.entries(connectors)) {
       const serviceConfig = config.getService(serviceName);
-      const isOnline = await connector.isOnline();
+      let isOnline = false;
+      try {
+        if (typeof connector?.isOnline === 'function') {
+          isOnline = await connector.isOnline();
+        }
+      } catch (e) {
+        logger.warn(`Widget health check failed for ${serviceName}: ${e.message}`);
+      }
       const commands = commandRegistry.getCommandsByService(serviceName);
 
       const widget = {

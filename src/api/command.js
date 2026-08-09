@@ -206,7 +206,7 @@ router.post('/validate', async (req, res) => {
     }
 
     // Run validators
-    const validation = await commandRegistry._validateCommand(command, params || {});
+    const validation = await commandRegistry.validateCommand(commandId, params || {});
 
     res.json({
       success: validation.valid,
