@@ -1,14 +1,17 @@
 import express from 'express';
-import { CommandRegistry } from '../engine/commandRegistry.js';
+import { CommandRegistry, getRegistry } from '../engine/commandRegistry.js';
+import Logger from '../utils/logger.js';
+import config from '../utils/config.js';
+import { ServiceConnectorFactory } from '../connectors/index.js';
 
 const router = express.Router();
+const logger = new Logger('DashboardAPI');
 let commandRegistry = null;  // Will be initialized on module load
 
-// Initialize command registry
+// Initialize command registry from singleton
 async function initializeRegistry() {
   if (!commandRegistry) {
-    commandRegistry = new CommandRegistry('./config');
-    await commandRegistry.initialize();
+    commandRegistry = await getRegistry();
     console.log('✓ CommandRegistry initialized');
   }
   return commandRegistry;
@@ -27,7 +30,14 @@ router.get('/status', async (req, res) => {
     const status = {};
 
     for (const [serviceName, connector] of Object.entries(connectors)) {
-      const isOnline = await connector.isOnline();
+      let isOnline = false;
+      try {
+        if (typeof connector?.isOnline === 'function') {
+          isOnline = await connector.isOnline();
+        }
+      } catch (e) {
+        logger.warn(`Health check failed for ${serviceName}: ${e.message}`);
+      }
       const serviceConfig = config.getService(serviceName);
 
       status[serviceName] = {
@@ -71,7 +81,14 @@ router.get('/widgets', async (req, res) => {
 
     for (const [serviceName, connector] of Object.entries(connectors)) {
       const serviceConfig = config.getService(serviceName);
-      const isOnline = await connector.isOnline();
+      let isOnline = false;
+      try {
+        if (typeof connector?.isOnline === 'function') {
+          isOnline = await connector.isOnline();
+        }
+      } catch (e) {
+        logger.warn(`Widget health check failed for ${serviceName}: ${e.message}`);
+      }
       const commands = commandRegistry.getCommandsByService(serviceName);
 
       const widget = {
