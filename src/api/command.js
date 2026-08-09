@@ -1,9 +1,10 @@
 import express from 'express';
-import commandRegistry from '../engine/commandRegistry.js';
+import { getRegistry } from '../engine/commandRegistry.js';
 import Logger from '../utils/logger.js';
 
 const router = express.Router();
 const logger = new Logger('CommandAPI');
+const commandRegistry = await getRegistry();
 
 /**
  * POST /api/command/execute
@@ -97,47 +98,6 @@ router.get('/history', (req, res) => {
 });
 
 /**
- * GET /api/command/:commandId
- * Get command details
- */
-router.get('/:commandId', (req, res) => {
-  try {
-    const { commandId } = req.params;
-    const command = commandRegistry.getCommand(commandId);
-
-    if (!command) {
-      return res.status(404).json({
-        success: false,
-        error: `Command not found: ${commandId}`,
-      });
-    }
-
-    res.json({
-      success: true,
-      command: {
-        id: commandId,
-        label: command.label || commandId,
-        description: command.documentation || '',
-        category: command.category || 'general',
-        service: command.service || null,
-        safe: command.safe !== false,
-        executor: command.executor,
-        params: command.params || [],
-        validators: command.validators || [],
-        documentation: command.documentation || '',
-      },
-      timestamp: new Date().toISOString(),
-    });
-  } catch (error) {
-    logger.error('Get command error:', error.message);
-    res.status(500).json({
-      success: false,
-      error: error.message,
-    });
-  }
-});
-
-/**
  * GET /api/command/list
  * List all available commands with optional filters
  * Query params: service, category
@@ -173,6 +133,47 @@ router.get('/list', (req, res) => {
     });
   } catch (error) {
     logger.error('List commands error:', error.message);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * GET /api/command/:commandId
+ * Get command details
+ */
+router.get('/:commandId', (req, res) => {
+  try {
+    const { commandId } = req.params;
+    const command = commandRegistry.getCommand(commandId);
+
+    if (!command) {
+      return res.status(404).json({
+        success: false,
+        error: `Command not found: ${commandId}`,
+      });
+    }
+
+    res.json({
+      success: true,
+      command: {
+        id: commandId,
+        label: command.label || commandId,
+        description: command.documentation || '',
+        category: command.category || 'general',
+        service: command.service || null,
+        safe: command.safe !== false,
+        executor: command.executor,
+        params: command.params || [],
+        validators: command.validators || [],
+        documentation: command.documentation || '',
+      },
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    logger.error('Get command error:', error.message);
     res.status(500).json({
       success: false,
       error: error.message,

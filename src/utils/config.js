@@ -28,13 +28,15 @@ class ConfigManager {
       // Load services config
       const servicesPath = path.join(__dirname, '../../config/services.yaml');
       if (fs.existsSync(servicesPath)) {
-        this.services = yaml.load(fs.readFileSync(servicesPath, 'utf8')) || {};
+        const raw = yaml.load(fs.readFileSync(servicesPath, 'utf8')) || {};
+        this.services = raw.services || raw;
       }
 
       // Load commands config
       const commandsPath = path.join(__dirname, '../../config/commands.yaml');
       if (fs.existsSync(commandsPath)) {
-        this.commands = yaml.load(fs.readFileSync(commandsPath, 'utf8')) || {};
+        const raw = yaml.load(fs.readFileSync(commandsPath, 'utf8')) || {};
+        this.commands = raw.commands || raw;
       }
     } catch (err) {
       console.warn('Warning: Could not load YAML configs:', err.message);

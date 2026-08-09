@@ -1,14 +1,17 @@
 import express from 'express';
-import { CommandRegistry } from '../engine/commandRegistry.js';
+import { CommandRegistry, getRegistry } from '../engine/commandRegistry.js';
+import Logger from '../utils/logger.js';
+import config from '../utils/config.js';
+import { ServiceConnectorFactory } from '../connectors/index.js';
 
 const router = express.Router();
+const logger = new Logger('DashboardAPI');
 let commandRegistry = null;  // Will be initialized on module load
 
-// Initialize command registry
+// Initialize command registry from singleton
 async function initializeRegistry() {
   if (!commandRegistry) {
-    commandRegistry = new CommandRegistry('./config');
-    await commandRegistry.initialize();
+    commandRegistry = await getRegistry();
     console.log('✓ CommandRegistry initialized');
   }
   return commandRegistry;

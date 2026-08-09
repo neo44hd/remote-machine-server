@@ -477,12 +477,18 @@ export class CommandRegistry extends EventEmitter {
         }
       }
 
-      return {
+    const execution = {
         success: true,
         result,
         executionId,
+        commandId,
         duration,
+        status: 'success',
+        output: typeof result === 'string' ? result : JSON.stringify(result),
+        timestamp: new Date().toISOString(),
       };
+      this._recordExecution(execution);
+      return execution;
     } catch (error) {
       const duration = Date.now() - startTime;
 
@@ -506,12 +512,17 @@ export class CommandRegistry extends EventEmitter {
         }
       }
 
-      return {
+    const execution = {
         success: false,
         error: error.message,
         executionId,
+        commandId,
         duration,
+        status: 'error',
+        timestamp: new Date().toISOString(),
       };
+      this._recordExecution(execution);
+      return execution;
     }
   }
 
@@ -586,6 +597,90 @@ export class CommandRegistry extends EventEmitter {
   }
 
   /**
+   * Get all commands as a Map/object keyed by id
+   */
+  getAllCommands() {
+    return Object.fromEntries(this.commands);
+  }
+
+  /**
+   * Get commands filtered by service
+   */
+  getCommandsByService(serviceName) {
+    const result = {};
+    for (const [id, cmd] of this.commands) {
+      if (cmd.service === serviceName) {
+        result[id] = cmd;
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Get commands filtered by category
+   */
+  getCommandsByCategory(category) {
+    const result = {};
+    for (const [id, cmd] of this.commands) {
+      if (cmd.category === category) {
+        result[id] = cmd;
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Get execution statistics
+   */
+  getStatistics() {
+    const history = this._executionHistory || [];
+    const total = history.length;
+    const success = history.filter(e => e.status === 'success').length;
+    const errors = history.filter(e => e.status === 'error').length;
+    const avgDuration = total > 0
+      ? Math.round(history.reduce((sum, e) => sum + (e.duration || 0), 0) / total)
+      : 0;
+
+    const byService = {};
+    const byCategory = {};
+    for (const entry of history) {
+      const cmd = this.commands.get(entry.commandId);
+      const svc = cmd?.service || 'unknown';
+      const cat = cmd?.category || 'unknown';
+      byService[svc] = (byService[svc] || 0) + 1;
+      byCategory[cat] = (byCategory[cat] || 0) + 1;
+    }
+
+    return {
+      totalCommands: this.commands.size,
+      totalExecutions: total,
+      successCount: success,
+      errorCount: errors,
+      averageDuration: avgDuration,
+      byService,
+      byCategory,
+    };
+  }
+
+  /**
+   * Get execution history
+   */
+  getHistory(filters = {}) {
+    let history = this._executionHistory || [];
+
+    if (filters.commandId) {
+      history = history.filter(e => e.commandId === filters.commandId);
+    }
+    if (filters.status) {
+      history = history.filter(e => e.status === filters.status);
+    }
+
+    const limit = filters.limit || 50;
+    const offset = filters.offset || 0;
+    return history.slice(offset, offset + limit);
+  }
+
+  /**
    * Get command details
    */
   getCommand(id) {
@@ -605,6 +700,30 @@ export class CommandRegistry extends EventEmitter {
   getServices() {
     return Array.from(this.services.values());
   }
+
+  /**
+   * Record execution to history
+   */
+  _recordExecution(execution) {
+    if (!this._executionHistory) {
+      this._executionHistory = [];
+    }
+    this._executionHistory.unshift(execution);
+    // Cap at 1000 entries
+    if (this._executionHistory.length > 1000) {
+      this._executionHistory = this._executionHistory.slice(0, 1000);
+    }
+  }
+}
+
+// Module-level singleton — shared by all API routers
+let _singleton = null;
+export async function getRegistry() {
+  if (!_singleton) {
+    _singleton = new CommandRegistry('./config');
+    await _singleton.initialize();
+  }
+  return _singleton;
 }
 
 export default CommandRegistry;

@@ -9,6 +9,8 @@ import dashboardRouter from './api/dashboard.js';
 import commandRouter from './api/command.js';
 import cloudflareRouter from './api/cloudflare.js';
 import giphifyRouter from './api/giphify.js';
+import trendsRouter from './api/trends.js';
+import { vaultRouter } from './vault/secretsVault.js';
 import { initializeLocalModels } from './api/local-models.js';
 import { WarpClient } from './modules/warp-client/index.js';
 import { TerminalManager } from './modules/warp-client/terminal-manager.js';
@@ -124,6 +126,12 @@ export async function createServer() {
 
   // Giphify Animation API
   app.use('/api/giphify', giphifyRouter);
+
+  // Trends & Discovery API
+  app.use('/api/trends', trendsRouter);
+
+  // Secrets Vault API (encrypted)
+  app.use('/api/vault', vaultRouter);
 
   // Local Models API (Hub as central provider)
   const localModelsManager = initializeLocalModels({

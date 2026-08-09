@@ -183,12 +183,14 @@ services:
     id: cloudflare
     name: Cloudflare
     icon: ☁️
-    description: DNS, tunnels, workers, and infrastructure management
-    enabled: false  # Set to true if CF_API_TOKEN configured
+    description: DNS, tunnels (active), workers, SSL, infrastructure & external access
+    enabled: true
+    tunnelId: "aa3e380e-4a72-4cda-b3bc-055cce0d555f"
     endpoints:
       api: "https://api.cloudflare.com/client/v4"
+      tunnel: "cloudflared (launchd)"
     healthCheck:
-      interval: 60000  # Check every minute (rate limited)
+      interval: 60000
       timeout: 5000
     commands:
       - cloudflare_list_dns
@@ -229,6 +231,144 @@ services:
       - gifs_generated
       - templates_available
       - disk_usage
+
+  synkia-orchestrator:
+    id: synkia-orchestrator
+    name: SynK-IA Orchestrator
+    icon: 🧠
+    description: Central autonomous daemon — health checks, auto-restart, intelligent routing, performance learning, GitHub discoveries
+    enabled: true
+    endpoints:
+      api: "http://localhost:9500"
+      health: "/health"
+      status: "/api/orchestrator/status"
+      learning: "/api/orchestrator/learning"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - orchestrator_status
+      - orchestrator_learning
+      - orchestrator_route
+      - orchestrator_restart_service
+    metrics:
+      - services_monitored
+      - services_online
+      - routing_decisions
+      - auto_restarts
+
+  synkia-model-selector:
+    id: synkia-model-selector
+    name: Model Selector
+    icon: 🧬
+    description: Intelligent model selection — best model per task type, fallback chains, cost tracking, 7 model profiles
+    enabled: true
+    endpoints:
+      api: "http://localhost:9501"
+      health: "/health"
+      select: "/api/model-selector/select"
+      models: "/api/model-selector/models"
+    healthCheck:
+      interval: 30000
+      timeout: 5000
+    commands:
+      - model_selector_select
+      - model_selector_compare
+      - model_selector_list
+      - model_selector_costs
+    metrics:
+      - models_tracked
+      - total_cost
+      - selection_count
+
+  heaven:
+    id: heaven
+    name: HEAVEN
+    icon: 🦇
+    description: AI Ecosystem Management Platform - 11 providers, 100+ models, autonomous monitoring
+    enabled: true
+    endpoints:
+      api: "http://localhost:8009"
+      health: "/health"
+      dashboard: "/"
+    healthCheck:
+      interval: 60000
+      timeout: 5000
+    commands:
+      - heaven_status
+      - heaven_scan_providers
+      - heaven_list_models
+      - heaven_install_model
+    metrics:
+      - providers_online
+      - models_available
+      - system_health
+
+  odysseus:
+    id: odysseus
+    name: ODYSSEUS
+    icon: 🧭
+    description: Multi-agent orchestrator - agent discovery, workflow planning, cross-agent communication
+    enabled: true
+    endpoints:
+      api: "http://localhost:8002"
+      health: "/health"
+    healthCheck:
+      interval: 60000
+      timeout: 5000
+    commands:
+      - odysseus_status
+      - odysseus_plan_workflow
+      - odysseus_list_agents
+      - odysseus_aggregate_results
+    metrics:
+      - agents_connected
+      - workflows_planned
+      - tasks_executed
+
+  ruflow:
+    id: ruflow
+    name: RUFLOW
+    icon: 🌊
+    description: AI task workflow engine - parallel execution, retries, persistent queues
+    enabled: true
+    endpoints:
+      api: "http://localhost:8001"
+      health: "/health"
+    healthCheck:
+      interval: 60000
+      timeout: 5000
+    commands:
+      - ruflow_status
+      - ruflow_submit_task
+      - ruflow_list_tasks
+      - ruflow_queue_stats
+    metrics:
+      - tasks_pending
+      - tasks_completed
+      - task_errors
+
+  local-claude-code:
+    id: local-claude-code
+    name: Claude Code Local
+    icon: 🧬
+    description: Claude Code free local install - autonomous coding agent
+    enabled: true
+    endpoints:
+      api: "http://localhost:8082"
+      health: "/health"
+      hub: "http://localhost:9180"
+    healthCheck:
+      interval: 60000
+      timeout: 5000
+    commands:
+      - local_claude_status
+      - local_claude_start_session
+      - local_claude_list_agents
+    metrics:
+      - sessions_active
+      - models_available
+      - memory_usage
 
 # Global configuration
 global:
