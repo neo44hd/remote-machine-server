@@ -13,7 +13,7 @@ class ConfigManager {
   constructor() {
     this.env = process.env.NODE_ENV || 'development';
     this.port = parseInt(process.env.PORT || '3333', 10);
-    this.host = process.env.HOST || 'localhost';
+    this.host = process.env.HOST || '0.0.0.0';
     this.logLevel = process.env.LOG_LEVEL || 'INFO';
     
     // Services configuration

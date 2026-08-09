@@ -10,6 +10,8 @@ import commandRouter from './api/command.js';
 import cloudflareRouter from './api/cloudflare.js';
 import giphifyRouter from './api/giphify.js';
 import trendsRouter from './api/trends.js';
+import intelligenceRouter from './api/intelligence.js';
+import obsidianRouter from './api/obsidian.js';
 import { vaultRouter } from './vault/secretsVault.js';
 import { initializeLocalModels } from './api/local-models.js';
 import { WarpClient } from './modules/warp-client/index.js';
@@ -132,6 +134,12 @@ export async function createServer() {
 
   // Trends & Discovery API
   app.use('/api/trends', trendsRouter);
+
+  // Intelligence API (diagnosis, healing, learning)
+  app.use('/api/intelligence', intelligenceRouter);
+
+  // Obsidian Sync API
+  app.use('/api/obsidian', obsidianRouter);
 
   // Secrets Vault API (encrypted)
   app.use('/api/vault', vaultRouter);

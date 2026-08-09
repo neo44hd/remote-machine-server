@@ -1,5 +1,4 @@
 import sqlite3 from 'sqlite3';
-import { open } from 'sqlite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
@@ -13,24 +12,70 @@ if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-let db = null;
+let dbInstance = null;
+
+/**
+ * Open the underlying sqlite3 Database wrapped with promise-friendly helpers
+ * (run/all/exec/close) so callers can keep the same API used previously.
+ */
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const raw = new sqlite3.Database(DB_PATH, (err) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve({
+        run(sql, params = []) {
+          return new Promise((resolveRun, rejectRun) => {
+            raw.run(sql, params, function (err) {
+              if (err) rejectRun(err);
+              else resolveRun(this);
+            });
+          });
+        },
+        all(sql, params = []) {
+          return new Promise((resolveAll, rejectAll) => {
+            raw.all(sql, params, (err, rows) => {
+              if (err) rejectAll(err);
+              else resolveAll(rows);
+            });
+          });
+        },
+        exec(sql) {
+          return new Promise((resolveExec, rejectExec) => {
+            raw.exec(sql, (err) => {
+              if (err) rejectExec(err);
+              else resolveExec();
+            });
+          });
+        },
+        close() {
+          return new Promise((resolveClose, rejectClose) => {
+            raw.close((err) => {
+              if (err) rejectClose(err);
+              else resolveClose();
+            });
+          });
+        },
+      });
+    });
+  });
+}
 
 /**
  * Initialize the database connection and create schema if needed
  */
 export async function initDatabase() {
-  if (db) return db;
+  if (dbInstance) return dbInstance;
 
-  db = await open({
-    filename: DB_PATH,
-    driver: sqlite3.Database
-  });
+  dbInstance = await openDb();
 
-  await db.exec('PRAGMA journal_mode = WAL');
-  await db.exec('PRAGMA synchronous = NORMAL');
+  await dbInstance.exec('PRAGMA journal_mode = WAL');
+  await dbInstance.exec('PRAGMA synchronous = NORMAL');
 
   // Create tables
-  await db.exec(`
+  await dbInstance.exec(`
     CREATE TABLE IF NOT EXISTS executions (
       id TEXT PRIMARY KEY,
       command_id TEXT NOT NULL,
@@ -95,17 +140,17 @@ export async function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_obsidian_syncs_status ON obsidian_syncs(status);
   `);
 
-  return db;
+  return dbInstance;
 }
 
 /**
  * Get database connection
  */
 export async function getDatabase() {
-  if (!db) {
+  if (!dbInstance) {
     return initDatabase();
   }
-  return db;
+  return dbInstance;
 }
 
 /**
@@ -386,8 +431,8 @@ export async function getObsidianSyncs(filters = {}) {
  * Close database connection
  */
 export async function closeDatabase() {
-  if (db) {
-    await db.close();
-    db = null;
+  if (dbInstance) {
+    await dbInstance.close();
+    dbInstance = null;
   }
 }
