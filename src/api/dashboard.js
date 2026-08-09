@@ -30,7 +30,14 @@ router.get('/status', async (req, res) => {
     const status = {};
 
     for (const [serviceName, connector] of Object.entries(connectors)) {
-      const isOnline = await connector.isOnline();
+      let isOnline = false;
+      try {
+        if (typeof connector?.isOnline === 'function') {
+          isOnline = await connector.isOnline();
+        }
+      } catch (e) {
+        logger.warn(`Health check failed for ${serviceName}: ${e.message}`);
+      }
       const serviceConfig = config.getService(serviceName);
 
       status[serviceName] = {

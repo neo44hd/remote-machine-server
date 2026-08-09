@@ -47,6 +47,9 @@ export async function createServer() {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
+  // Static files (dashboard, magazine, CSS, JS from public/)
+  app.use(express.static(new URL('../public', import.meta.url).pathname));
+
   // ============= INITIALIZATION =============
 
   // Initialize Warp Client
