@@ -9,6 +9,10 @@ import dashboardRouter from './api/dashboard.js';
 import commandRouter from './api/command.js';
 import cloudflareRouter from './api/cloudflare.js';
 import giphifyRouter from './api/giphify.js';
+import trendsRouter from './api/trends.js';
+import intelligenceRouter from './api/intelligence.js';
+import obsidianRouter from './api/obsidian.js';
+import { vaultRouter } from './vault/secretsVault.js';
 import { initializeLocalModels } from './api/local-models.js';
 import { WarpClient } from './modules/warp-client/index.js';
 import { TerminalManager } from './modules/warp-client/terminal-manager.js';
@@ -44,6 +48,9 @@ export async function createServer() {
   // Body parsing
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
+
+  // Static files (dashboard, magazine, CSS, JS from public/)
+  app.use(express.static(new URL('../public', import.meta.url).pathname));
 
   // ============= INITIALIZATION =============
 
@@ -124,6 +131,18 @@ export async function createServer() {
 
   // Giphify Animation API
   app.use('/api/giphify', giphifyRouter);
+
+  // Trends & Discovery API
+  app.use('/api/trends', trendsRouter);
+
+  // Intelligence API (diagnosis, healing, learning)
+  app.use('/api/intelligence', intelligenceRouter);
+
+  // Obsidian Sync API
+  app.use('/api/obsidian', obsidianRouter);
+
+  // Secrets Vault API (encrypted)
+  app.use('/api/vault', vaultRouter);
 
   // Local Models API (Hub as central provider)
   const localModelsManager = initializeLocalModels({
